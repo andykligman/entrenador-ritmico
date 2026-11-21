@@ -1072,7 +1072,7 @@ document.getElementById('introOk').addEventListener('click',cerrarIntro);
 intro.addEventListener('close',()=>{ try{ localStorage.setItem('ae_intro','1'); }catch(e){} });
 intro.addEventListener('click',e=>{ if(e.target===intro) cerrarIntro(); });
 let yaVisto=false; try{ yaVisto=!!localStorage.getItem('ae_intro'); }catch(e){} if(!yaVisto) setTimeout(abrirIntro,50);
-const vistaInicial=recuperar();
+const vistaInicial=/^#?fijo$/.test(location.hash)||new URLSearchParams(location.search).has('fijo') ? (recuperar(),'fijo') : recuperar();   // ritmo.ajuste-elastico.com/#fijo abre directo en Ritmo fijo
 buildChecks(); syncAll(); actLoop(); pintarCiclo();
 if(vistaInicial==='fijo') setVista('fijo'); else { document.body.dataset.vista='impro'; generar(); }
 tVal.textContent=tIn.value; pintarResumen();
