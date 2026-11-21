@@ -1005,20 +1005,23 @@ seg('fijoModo',v=>{ st.fijoModo=+v; fijoNuevo(); });
    Un compás = 4 pulsos; cada pulso es una de estas figuras (dos corcheas): */
 const PULSOS=[['NC',25],['NN',18],['RN',30],['RR',15],['NR',12]];   // negra, 2 corcheas, contratiempo, silencio, corchea a tierra
 function pulsoAzar(){ let r=Math.random()*100; for(const [f,w] of PULSOS){ if((r-=w)<0) return f; } return 'NC'; }
+// Reglas: 3 a 6 notas, con tierras y contratiempos; silencio seguido de hasta un pulso y medio;
+// como mucho 2 pulsos que suenan solo a tierra (negra o corchea en el pulso), así no quedan 3 negras en el mismo compás
+function ritmoValido(r){
+  const ps=r.match(/../g), c=limpiarFijo(r).join('');
+  const notas=(r.match(/N/g)||[]).length, aire=[1,3,5,7].some(i=>r[i]==='N'), tierra=[0,2,4,6].some(i=>r[i]==='N');
+  const silMax=Math.max(0,...(c.match(/R+/g)||['']).map(x=>x.length));
+  const soloTierra=ps.filter(x=>x[0]==='N'&&x[1]!=='N').length;
+  return notas>=3&&notas<=6&&aire&&tierra&&silMax<=3&&soloTierra<=2&&new Set(ps).size>=3;
+}
 function ritmoNuevo(evitar){
-  for(let k=0;k<400;k++){
-    const ps=[pulsoAzar(),pulsoAzar(),pulsoAzar(),pulsoAzar()], r=ps.join('');
-    const notas=(r.match(/N/g)||[]).length, aire=[1,3,5,7].some(i=>r[i]==='N'), tierra=[0,2,4,6].some(i=>r[i]==='N');
-    const silencios=ps.filter(x=>x==='RR').length, distintos=new Set(ps).size;
-    if(notas<3||notas>6||!aire||!tierra||silencios>1||distintos<3) continue;   // ni muy lleno ni muy vacío, con tierras y contratiempos, y variado
-    if(evitar.has(r)) continue;
-    return r;
-  }
-  return pick(RITMOS);
+  for(let k=0;k<600;k++){ const r=[pulsoAzar(),pulsoAzar(),pulsoAzar(),pulsoAzar()].join(''); if(ritmoValido(r)&&!evitar.has(r)) return r; }
+  return pick(RITMOS_OK);
 }
 let fijoUltimos=[];
+const RITMOS_OK=RITMOS.filter(r=>{ const ps=r.match(/../g); return ps.filter(x=>x[0]==='N'&&x[1]!=='N').length<=2; });   // de los elegidos a mano, sin los de 3 tierras
 function fijoNuevo(){
-  const evitar=new Set(fijoUltimos), uno=()=>{ const r=Math.random()<.3 ? pick(RITMOS.filter(x=>!evitar.has(x))) : ritmoNuevo(evitar); evitar.add(r); return r; };
+  const evitar=new Set(fijoUltimos), uno=()=>{ const r=Math.random()<.3 ? pick(RITMOS_OK.filter(x=>!evitar.has(x))) : ritmoNuevo(evitar); evitar.add(r); return r; };
   const rs=st.fijoModo===1?[uno()]:[uno(),uno()];
   fijoUltimos=rs; st.fijoGen=rs; fijoUpdate();
 }
