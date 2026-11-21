@@ -995,12 +995,33 @@ function fijoUpdate(){
   stop();
   if(st.fijoModo===2 && st.fijoSel.length<2) st.fijoSel=[st.fijoSel[0], (st.fijoSel[0]+1)%RITMOS.length];
   if(st.fijoModo===1) st.fijoSel=[st.fijoSel[0]];
-  st.bars=st.fijoModo; st.cells=st.fijoSel.flatMap(i=>limpiarFijo(RITMOS[i])); st.marks=[];
+  const rs=st.fijoGen && st.fijoGen.length===st.fijoModo ? st.fijoGen : st.fijoSel.map(i=>RITMOS[i]);
+  st.bars=st.fijoModo; st.cells=rs.flatMap(limpiarFijo); st.marks=[];
   document.querySelector('.hoja').classList.remove('vacia'); document.getElementById('play').classList.remove('apagado');
   dibujar();
 }
 seg('fijoModo',v=>{ st.fijoModo=+v; fijoNuevo(); });
-function fijoNuevo(){ const prev=new Set(st.fijoSel); const libres=[...RITMOS.keys()].filter(i=>!prev.has(i)); const a=pick(libres); let b=pick(libres); while(b===a) b=pick(libres); st.fijoSel=st.fijoModo===1?[a]:[a,b]; fijoUpdate(); }
+/* Ritmos fijos sin fin: además de los 22 elegidos a mano, se arman ritmos nuevos con el mismo estilo.
+   Un compás = 4 pulsos; cada pulso es una de estas figuras (dos corcheas): */
+const PULSOS=[['NC',25],['NN',18],['RN',30],['RR',15],['NR',12]];   // negra, 2 corcheas, contratiempo, silencio, corchea a tierra
+function pulsoAzar(){ let r=Math.random()*100; for(const [f,w] of PULSOS){ if((r-=w)<0) return f; } return 'NC'; }
+function ritmoNuevo(evitar){
+  for(let k=0;k<400;k++){
+    const ps=[pulsoAzar(),pulsoAzar(),pulsoAzar(),pulsoAzar()], r=ps.join('');
+    const notas=(r.match(/N/g)||[]).length, aire=[1,3,5,7].some(i=>r[i]==='N'), tierra=[0,2,4,6].some(i=>r[i]==='N');
+    const silencios=ps.filter(x=>x==='RR').length, distintos=new Set(ps).size;
+    if(notas<3||notas>6||!aire||!tierra||silencios>1||distintos<3) continue;   // ni muy lleno ni muy vacío, con tierras y contratiempos, y variado
+    if(evitar.has(r)) continue;
+    return r;
+  }
+  return pick(RITMOS);
+}
+let fijoUltimos=[];
+function fijoNuevo(){
+  const evitar=new Set(fijoUltimos), uno=()=>{ const r=Math.random()<.3 ? pick(RITMOS.filter(x=>!evitar.has(x))) : ritmoNuevo(evitar); evitar.add(r); return r; };
+  const rs=st.fijoModo===1?[uno()]:[uno(),uno()];
+  fijoUltimos=rs; st.fijoGen=rs; fijoUpdate();
+}
 document.getElementById('fijoAzar').addEventListener('click',fijoNuevo);
 function setVista(v){
   stop(); st.view=v; document.body.dataset.vista=v;
