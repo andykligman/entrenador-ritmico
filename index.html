@@ -68,6 +68,11 @@ svg .barnum{font:500 9px var(--display);fill:var(--muted)}
 svg .ev.on *{fill:var(--naranja);stroke:var(--naranja)}
 svg .ev.on .hollow{fill:none}
 svg .barbg.on{fill:var(--naranja);fill-opacity:.09}
+svg.part{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:pointer}
+svg .selbg{fill:var(--azul);fill-opacity:.1;stroke:var(--azul);stroke-opacity:.55;stroke-width:1.2;pointer-events:none}
+svg .sellbl{font:700 10px var(--display);fill:var(--azul);letter-spacing:.04em;pointer-events:none}
+svg .cnt{font:600 11px var(--display);fill:var(--ink);pointer-events:none}
+svg .cnt.y{fill:var(--muted);font-weight:500}
 [data-tip]{position:relative}
 [data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--ink);color:var(--paper);font:600 12px var(--text);padding:4px 8px;border-radius:5px;white-space:nowrap;pointer-events:none;z-index:5}
 .chk[data-tip]:hover::after{left:auto;right:0;transform:none}
@@ -251,6 +256,10 @@ button.resumen,.tstep{display:none}
   <h3>Después, lejos de la pantalla</h3>
   <p>La idea principal es usar el entrenador con una selección de unidades durante un rato, para nutrirte de ideas que quizás no se te ocurrirían. Después la onda es apagar la pantalla e improvisar solo con el metrónomo, buscando generar esa variedad y riqueza rítmica que estuviste trabajando.</p>
   <p>Si lo usás con frecuencia, vas a mejorar en el aspecto rítmico en general, pero para mejorar en la improvisación hay que improvisar, no solo leer. Por eso conviene que haya un espacio aparte donde practiques improvisar desde el ritmo, idealmente con las mismas unidades que hayas usado en tu jornada con el entrenador.</p>
+  <h3>Practicar un compás o un pedazo en loop</h3>
+  <p>Si querés practicar con más claridad un solo ritmo de los que genera el improvisador, hacé <strong>doble clic</strong> (o doble toque en el celu) sobre ese compás: arranca solo, con cuenta inicial, y se repite 64 veces.</p>
+  <p>Para repetir varios compases, <strong>mantené apretado</strong> sobre uno y <strong>arrastrá</strong> hasta el último que quieras. Quedan marcados y el botón pasa a decir <strong>Reproducir loop</strong>. Para sacar la marca, tocá una vez cualquier parte de la partitura.</p>
+  <p>Con el botón <strong>1 y</strong>, al lado del sonido de las notas, aparece abajo de cada compás el conteo (1 y 2 y 3 y 4 y) para ver en qué parte del tiempo cae cada nota.</p>
   <div class="introPie"><button class="btn prim" id="introOk">Empezar</button></div>
   </div>
 </dialog>
@@ -318,6 +327,7 @@ button.resumen,.tstep{display:none}
       <button class="tg tgtxt" id="swing" aria-pressed="true">Swing</button>
       <div class="tgvol" id="metroBox"><button class="tg" id="metro" aria-pressed="true" aria-label="Metrónomo"><svg viewBox="0 0 24 24"><path d="M9.5 3h5l4 17H5.5zM8 18h8M12 15l4.5-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="volbtn" aria-label="Volumen del metrónomo" aria-expanded="false"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="volpop" hidden><input type="range" class="vol" id="vol_metro" min="0" max="100" value="80" aria-label="Volumen del metrónomo"><span class="volv">80</span></div></div>
       <div class="tgvol" id="notasBox"><button class="tg" id="notas" aria-pressed="true" aria-label="Notas"><svg viewBox="0 0 24 24"><ellipse cx="7" cy="17.6" rx="3.1" ry="2.3" transform="rotate(-22 7 17.6)" fill="currentColor"/><path d="M9.9 17V4.2c.6 2.4 3.6 3 3.6 6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.6 13.4a3.4 3.4 0 0 1 0 4.6M18.4 11a7 7 0 0 1 0 9.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><button class="volbtn" aria-label="Volumen de las notas" aria-expanded="false"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="volpop" hidden><input type="range" class="vol" id="vol_notas" min="0" max="100" value="80" aria-label="Volumen de las notas"><span class="volv">80</span></div></div>
+      <button class="tg tgtxt" id="contar" aria-pressed="false" aria-label="Mostrar el conteo debajo de los compases" data-tip="Ver el conteo">1 y</button>
     </div>
   </fieldset>
 </div>
@@ -385,7 +395,7 @@ function syncAll(){ document.querySelectorAll('details.grp').forEach(d=>d._sync&
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
 function generar(){
-  stop();
+  st.selR=null; stop();
   const vacio = st.view!=='fijo' && !st.sel.size;
   document.getElementById('avisoSel').hidden=!vacio; document.querySelector('.hoja').classList.toggle('vacia',vacio);
   document.getElementById('play').classList.toggle('apagado',vacio); document.getElementById('gen').classList.toggle('apagado',vacio);
@@ -793,10 +803,11 @@ function dibujar(){
   const dosXl=angosto && BP<=4 && st.view!=='fijo';
   const W=angosto ? (dosXl ? (BP===3?390:440) : ({3:300,4:340,5:340,7:340}[BP])) : 1000, perLine=angosto ? (dosXl?2:1) : (st.view==='fijo' ? 2 : ({3:4,4:4,5:3,7:2}[BP]));
   dibujar._ang=angosto;
-  const sp=7, left=52, right=8, top=40, lineH=(svg.clientWidth||1000)<560?88:118;
+  const contar=on('contar'), extra=contar?14:0, sp=7, left=52, right=8, top=40, lineH=((svg.clientWidth||1000)<560?88:118)+extra;
   const barW=(W-left-right)/perLine, ew=(barW-22)/CBv;
   const lines=Math.ceil(NB/perLine);
-  svg.setAttribute('viewBox',`0 0 ${W} ${top+(lines-1)*lineH+52}`);
+  svg.setAttribute('viewBox',`0 0 ${W} ${top+(lines-1)*lineH+52+extra}`);
+  dibujar._lay={left,barW,perLine,top,lineH,NB,OFF,lines,sp};
   const X=abs=>{ const b=Math.floor(abs/CBv), bi=b%perLine; return left+bi*barW+14+(abs%CBv)*ew+ew*0.35; };
   const Y0=abs=>top+Math.floor(Math.floor(abs/CBv)/perLine)*lineH;
   for(let ln=0;ln<lines;ln++){
@@ -814,8 +825,9 @@ function dibujar(){
         hit.addEventListener('click',()=>{ const orden=[4,5,3,7]; setMetrica(orden[(orden.indexOf(BP)+1)%orden.length]); }); } }
   }
   if(false) for(const m of st.marks){ let p=m.pos; while(st.cells[p]==='R') p++; if(p<st.cells.length) el('text',{class:'lbl',x:X(p)-4,y:Y0(p)-28},svg).textContent=U[m.k].tag; }
+  if(contar) for(let a=0;a<NB*CBv;a++){ const k=a%CBv; el('text',{class:'cnt'+(k%2?' y':''),x:X(a),y:Y0(a)+4*sp+21,'text-anchor':'middle'},svg).textContent=k%2?'y':String(k/2+1); }
   drawEvents(svg,eventos(cells,true,CBv),X,Y0,sp,noteEls,CBv);
-  X_=X; Y0_=Y0; el('line',{id:'playhead',x1:0,x2:0,y1:0,y2:0,stroke:'var(--naranja)','stroke-width':3,'stroke-linecap':'round',style:'opacity:0'},svg);
+  X_=X; Y0_=Y0; pintarSel(); el('line',{id:'playhead',x1:0,x2:0,y1:0,y2:0,stroke:'var(--naranja)','stroke-width':3,'stroke-linecap':'round',style:'opacity:0'},svg);
 }
 let X_=()=>0, Y0_=()=>0;
 const MINI_W=(()=>{ let m=0; for(const u of Object.values(U)){ const c=u.c.replace(/R+$/,''); const last=c.length-1; const conts=(c.match(/C+$/)||[''])[0].length; const lastAtk=last-conts; m=Math.max(m, 12+lastAtk*19 + (conts?conts*19*0.6:0) + 18); } return Math.ceil(m); })();
@@ -845,7 +857,7 @@ function stop(){
   movilFin(); playing=false; { const cu=document.getElementById('cuenta'); if(cu) cu.hidden=true; } cancelAnimationFrame(raf); clearTimeout(loopT); clearInterval(timerT); eng=null;
   if(ctx){ try{ctx.close();}catch(e){} ctx=null; }
   noteEls.forEach(n=>n.g.classList.remove('on')); barEls.forEach(b=>b.classList.remove('on')); const ph=document.getElementById('playhead'); if(ph) ph.style.opacity=0;
-  const b=document.getElementById('play'); if(b) b.textContent='▶ Reproducir';
+  etiquetaPlay(); pintarVueltas();
 }
 function tone(t,dur,freq,vol,type){
   const o=ctx.createOscillator(), gn=ctx.createGain(); o.type=type; o.frequency.value=freq;
@@ -881,12 +893,14 @@ function movilFin(){ try{ movilInicio.a && movilInicio.a.pause(); }catch(e){} tr
 function play(){
   if(playing){ stop(); return; }
   if(st.view!=='fijo' && !st.sel.size) return;
-  if(st.cont && st.view!=='fijo' && st.pag){ st.pag=0; dibujar(); }
+  const R=st.selR;
+  if(!R && st.cont && st.view!=='fijo' && st.pag){ st.pag=0; dibujar(); }
   try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ document.getElementById('estado').textContent='Este navegador no permite reproducir audio.'; return; }
   playing=true; document.getElementById('play').textContent='■ Detener'; movilInicio();
   // Motor por pulsos: se programa de a poco (120 ms adelante) para poder cambiar el tempo sin cortar.
-  const evs=[]; for(const e of eventos(st.cells,true)) if(e.t==='n' && e.onset){ if(e.trip) for(let j=0;j<3;j++) evs.push({b:e.s/2+j/3}); else evs.push({c:e.s}); }
-  eng={evs, L:st.bars*BPB(), bpb:BPB(), bpm:+document.getElementById('tempo').value, aT:ctx.currentTime+0.15, aB:-BPB(), nextB:-BPB(), ni:0, nLap:0, lap:0, bi:-1};
+  const c0=R?R.a*CB():0, c1=R?(R.b+1)*CB():Infinity;   // con un loop marcado suenan solo esos compases
+  const evs=[]; for(const e of eventos(st.cells,true)) if(e.t==='n' && e.onset && e.s>=c0 && e.s<c1){ const s=e.s-c0; if(e.trip) for(let j=0;j<3;j++) evs.push({b:s/2+j/3}); else evs.push({c:s}); }
+  eng={evs, L:(R?R.b-R.a+1:st.bars)*BPB(), off:R?R.a*BPB():0, rango:!!R, bpb:BPB(), bpm:+document.getElementById('tempo').value, aT:ctx.currentTime+0.15, aB:-BPB(), nextB:-BPB(), ni:0, nLap:0, lap:0, bi:-1};
   ciclo._bi=-1;
   timerT=setInterval(tick,25); tick();
   raf=requestAnimationFrame(anim);
@@ -897,11 +911,13 @@ const timeAt=b=>eng.aT+(b-eng.aB)*60/eng.bpm;
 const swing=()=>on('swing')?0.62:0.5;
 const cellBeat=i=>Math.floor(i/2)+(i%2?swing():0);
 const loopNow=()=>st.view==='fijo' || (on('loop') && !st.cont);
+const REPS=64;   // un compás o un loop marcado se repite 64 veces y frena
+const maxLaps=()=>eng.rango ? REPS : (loopNow()?Infinity:eng.lap+1);
 const vol=id=>{ const v=+document.getElementById('vol_'+id).value/100; return v*v*1.5; } // curva más natural para el oído
 function metroClick(t,acento){ const g=vol('metro'); if(g<=0.0005) return; tone(t,0.04,acento?1400:900,(acento?0.2:0.12)*g,'square'); }
 function tick(){
   if(!playing||!ctx||!eng) return;
-  const horizon=beatAt(ctx.currentTime+0.12), limite=loopNow()?Infinity:(eng.lap+1)*eng.L;
+  const horizon=beatAt(ctx.currentTime+0.12), limite=maxLaps()*eng.L;
   // cuenta (siempre suena, con el mismo click que el metrónomo) y metrónomo
   while(eng.nextB<horizon && eng.nextB<limite){ const b=eng.nextB;
     if(b<0) metroClick(timeAt(b), b===-eng.bpb);
@@ -920,9 +936,10 @@ function anim(){
   const b=beatAt(ctx.currentTime);
   if(b>=0){
     const lap=Math.floor(b/eng.L);
-    if(lap>eng.lap){ if(loopNow()) eng.lap=lap; else { stop(); return; } }
-    const local=b-eng.lap*eng.L;
-    if(st.cont && st.view!=='fijo'){ const PBb=eng.bpb, p=Math.floor((local+3)/(PAG*PBb)), falta=p*PAG*PBb-local;
+    if(lap>eng.lap){ if(lap<maxLaps()) eng.lap=lap; else { stop(); return; } }
+    if(eng.rango) pintarVueltas(eng.lap+1);
+    const local=b-eng.lap*eng.L+eng.off;
+    if(st.cont && st.view!=='fijo' && !eng.rango){ const PBb=eng.bpb, p=Math.floor((local+3)/(PAG*PBb)), falta=p*PAG*PBb-local;
       const cu=document.getElementById('cuenta'); if(p>0 && falta>0 && falta<=3 && p*PAG<st.bars){ cu.textContent=PBb-Math.ceil(falta)+1; cu.hidden=false; } else cu.hidden=true;
       if(p!==st.pag && p*PAG<st.bars){ st.pag=p; dibujar(); ciclo._bi=-1;
         const h=document.getElementById('cuenta').parentNode; if(h){ const r=h.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*0.5) h.scrollIntoView({behavior:'smooth',block:'start'}); } } }
@@ -936,6 +953,61 @@ function anim(){
   raf=requestAnimationFrame(anim);
 }
 function ciclo(){}
+
+// ---------- loop de compases: doble clic = ese compás en loop; mantener apretado y arrastrar = marcar varios ----------
+function etiquetaPlay(){ const b=document.getElementById('play'); if(b && !playing) b.textContent=st.selR?'▶ Reproducir loop':'▶ Reproducir'; }
+let selLbl=null;
+function pintarSel(){
+  const svg=document.getElementById('part'), L=dibujar._lay; svg.querySelectorAll('.selbg,.sellbl').forEach(x=>x.remove()); selLbl=null;
+  const R=st.selR; if(!R||!L) return;
+  let primero=true;
+  for(let k=R.a;k<=R.b;k++){ const i=k-L.OFF; if(i<0||i>=L.NB) continue;
+    const bi=i%L.perLine, y=L.top+Math.floor(i/L.perLine)*L.lineH;
+    const r=el('rect',{class:'selbg',x:L.left+bi*L.barW+1,y:y-6,width:L.barW-2,height:4*L.sp+12,rx:4}); svg.insertBefore(r,svg.firstChild);
+    if(primero){ selLbl=el('text',{class:'sellbl',x:L.left+bi*L.barW+4,y:y-26},svg); primero=false; } }
+  pintarVueltas();
+}
+function pintarVueltas(n){ if(!selLbl) return; const nb=st.selR?st.selR.b-st.selR.a+1:1;
+  selLbl.textContent='LOOP'+(nb>1?' · '+nb+' compases':'')+(n && playing && eng && eng.rango?' · '+Math.min(n,REPS)+'/'+REPS:''); }
+function barAt(ev,clamp){
+  const svg=document.getElementById('part'), L=dibujar._lay; if(!L) return -1;
+  const m=svg.getScreenCTM(); if(!m) return -1; const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(m.inverse());
+  const ln=Math.max(0,Math.min(L.lines-1,Math.round((p.y-(L.top+2*L.sp))/L.lineH)));
+  const bi=Math.max(0,Math.min(L.perLine-1,Math.floor((p.x-L.left)/L.barW)));
+  let i=ln*L.perLine+bi; if(i>=L.NB){ if(!clamp) return -1; i=L.NB-1; }
+  return L.OFF+i;
+}
+function marcar(a,b){ st.selR={a:Math.min(a,b),b:Math.max(a,b)}; pintarSel(); etiquetaPlay(); }
+function quitarSel(){ if(!st.selR) return; st.selR=null; pintarSel(); etiquetaPlay(); }
+function loopCompas(k){ if(playing) stop(); marcar(k,k); play(); }
+(()=>{
+  const svg=document.getElementById('part'); let g=null, ultimo={t:0,k:-1};
+  const empezarSel=()=>{ if(playing) stop(); g.sel=true; marcar(g.k0,g.k0); try{ navigator.vibrate && navigator.vibrate(12); }catch(e){} };
+  svg.addEventListener('pointerdown',e=>{
+    if(e.button>0 || e.target.closest('.metrica')) return;
+    const k=barAt(e); g={k0:k, x:e.clientX, y:e.clientY, tipo:e.pointerType, sel:false, id:e.pointerId, nada:k<0};
+    if(k<0) return;
+    if(e.pointerType==='mouse'||e.pointerType==='pen'){ try{ svg.setPointerCapture(e.pointerId); }catch(_){} }
+    else g.timer=setTimeout(()=>{ if(g && !g.mov) empezarSel(); },380);
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(!g || g.nada || e.pointerId!==g.id) return;
+    const d=Math.hypot(e.clientX-g.x,e.clientY-g.y);
+    if(!g.sel){ if(g.tipo==='mouse'||g.tipo==='pen'){ if(d>6 && (e.buttons&1)) empezarSel(); else return; } else { if(d>10){ g.mov=true; clearTimeout(g.timer); } return; } }
+    const k=barAt(e,true); if(k>=0) marcar(g.k0,k);
+  });
+  svg.addEventListener('touchmove',e=>{ if(g && g.sel) e.preventDefault(); },{passive:false});
+  svg.addEventListener('contextmenu',e=>{ if(g && (g.sel || g.timer)) e.preventDefault(); });
+  const fin=e=>{
+    if(!g || e.pointerId!==g.id) return; clearTimeout(g.timer); const gg=g; g=null;
+    if(gg.sel || gg.mov || e.type==='pointercancel') return;
+    const k=gg.nada?-1:barAt(e), ahora=performance.now();
+    if(k>=0 && k===ultimo.k && ahora-ultimo.t<350){ ultimo={t:0,k:-1}; loopCompas(k); return; }   // doble clic / doble toque
+    ultimo={t:ahora,k}; if(!playing) quitarSel();   // un toque suelto saca la marca
+  };
+  svg.addEventListener('pointerup',fin); svg.addEventListener('pointercancel',fin);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && st.selR && !playing) quitarSel(); });
+})();
 
 // ---------- controles ----------
 function seg(id,cb){ const box=document.getElementById(id); box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
@@ -966,6 +1038,7 @@ bindR('tempo',v=>{ try{ localStorage.setItem('ae_tempo',v); }catch(e){} if(eng&&
 
 document.querySelectorAll('.tg').forEach(b=>b.addEventListener('click',()=>{ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')==='true'?'false':'true');  }));
 document.getElementById('gen').addEventListener('click',generar);
+document.getElementById('contar').addEventListener('click',()=>{ if(st.cells.length) dibujar(); });
 document.getElementById('play').addEventListener('click',play);
 seg('azarN',v=>{ const all=Object.keys(U); const n=+v; const pickd=new Set(); while(pickd.size<n) pickd.add(pick(all)); st.sel=pickd; syncAll(); generar(); });
 let rz; window.addEventListener('resize',()=>{clearTimeout(rz); rz=setTimeout(()=>{ if(!playing) dibujar(); },150);});
@@ -992,7 +1065,7 @@ function buildGrid(){
     g.appendChild(b); });
 }
 function fijoUpdate(){
-  stop();
+  st.selR=null; stop();
   if(st.fijoModo===2 && st.fijoSel.length<2) st.fijoSel=[st.fijoSel[0], (st.fijoSel[0]+1)%RITMOS.length];
   if(st.fijoModo===1) st.fijoSel=[st.fijoSel[0]];
   const rs=st.fijoGen && st.fijoGen.length===st.fijoModo ? st.fijoGen : st.fijoSel.map(i=>RITMOS[i]);
@@ -1038,7 +1111,7 @@ document.getElementById('tabFijo').addEventListener('click',()=>setVista('fijo')
 
 function actLoop(){ document.getElementById('loop').hidden = st.view==='fijo' || (st.cont && st.view!=='fijo'); }
 // ---------- guardar y recuperar las opciones (quedan como las dejaste, aunque recargues) ----------
-const TOGS=['swing','metro','notas','loop'];
+const TOGS=['swing','metro','notas','loop','contar'];
 function guardar(){ pintarResumen(); try{ localStorage.setItem('ae_estado', JSON.stringify({sel:[...st.sel], largo:document.getElementById('compases').value, modo:st.modo, ciclo:st.ciclo, metrica:st.metrica||4, view:st.view, fijoModo:st.fijoModo,
   tg:Object.fromEntries(TOGS.map(id=>[id,document.getElementById(id).getAttribute('aria-pressed')]))})); }catch(e){} }
 function recuperar(){ let d=null; try{ d=JSON.parse(localStorage.getItem('ae_estado')||'null'); }catch(e){} if(!d) return 'impro';
