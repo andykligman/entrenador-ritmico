@@ -233,26 +233,44 @@ html.gr-chequeo body{visibility:hidden}
 .gr-cerrado .logo-ae{width:180px;height:auto;display:block;margin:0 auto 22px}
 .gr-cerrado h1{color:#fff;font-size:26px;margin:0 0 12px}
 .gr-cerrado p{color:#C9D2E6;font-size:16px;line-height:1.5;margin:0 0 22px}
-.gr-cerrado a{display:inline-block;padding:14px 20px;border-radius:12px;background:#12251C;border:1.5px solid #3FB37F;color:#5BD49A;font-weight:600;text-decoration:none}
+.gr-bot{display:flex;flex-direction:column;gap:10px;align-items:center}
+.gr-cerrado a.gr-aula{background:#3A4F7A;border-color:#5D7BB6;color:#fff}
+.gr-cerrado a{display:inline-block;min-width:240px;padding:14px 20px;border-radius:12px;background:#12251C;border:1.5px solid #3FB37F;color:#5BD49A;font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
 <script>
-/* Link para los que entran gratis: ritmo.ajuste-elastico.com/gratis (→ /?gratis).
-   Anda mientras gratis.json diga "abierto": true. Para cerrarlo, poner false (el link de siempre no se toca). */
+/* Candado del entrenador.
+   - Link de siempre: necesita la llave (?k=…), que va en los botones del aula. La primera vez queda guardada en el aparato.
+   - Link gratis: ritmo.ajuste-elastico.com/gratis (→ /?gratis). Anda mientras gratis.json diga "abierto": true. */
 (function(){
-  if (!new URLSearchParams(location.search).has('gratis')) return;
+  const LLAVE = 'Vsunhz-B4k4';
+  const q = new URLSearchParams(location.search);
+  const gratis = q.has('gratis');
+  let tiene = false;
+  try {
+    if (q.get('k') === LLAVE) localStorage.setItem('ae_llave', LLAVE);
+    tiene = localStorage.getItem('ae_llave') === LLAVE;
+  } catch (e) { tiene = q.get('k') === LLAVE; }
+  if (tiene && !gratis) return;
   document.documentElement.classList.add('gr-chequeo');
-  const cerrar = () => {
+  const wa = t => 'https://wa.me/5491130994020?text=' + encodeURIComponent(t);
+  const pantalla = (tit, txt, botones) => {
     const logo = document.querySelector('.logo-ae'); const l = logo ? logo.outerHTML : '';
-    const wa = 'https://wa.me/5491130994020?text=' + encodeURIComponent('Hola Andy! Vengo del entrenamiento gratuito de unidades rítmicas');
-    document.body.innerHTML = '<div class="gr-cerrado"><div>' + l + '<h1>El entrenamiento gratuito terminó</h1><p>Si lo hiciste y querés seguir, o te lo perdiste y te interesa el programa, escribime 😉</p><a href="' + wa + '" target="_blank" rel="noopener">Escribime por WhatsApp</a></div></div>';
+    document.body.innerHTML = '<div class="gr-cerrado"><div>' + l + '<h1>' + tit + '</h1><p>' + txt + '</p><div class="gr-bot">' + botones + '</div></div></div>';
     document.documentElement.classList.remove('gr-chequeo');
   };
-  const abrir = () => document.documentElement.classList.remove('gr-chequeo');
   const listo = f => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f) : f();
+  const abrir = () => document.documentElement.classList.remove('gr-chequeo');
+  if (tiene) return listo(abrir);   // alumno que entró por el link gratis: anda siempre
+  if (!gratis) return listo(() => pantalla('El entrenador es para alumnos de Ajuste Elástico',
+    'Si sos alumno, abrilo una vez desde el aula y después te anda directo.<br>Si no, escribime 😉',
+    '<a class="gr-aula" href="https://aula.ajuste-elastico.com/">Ir al aula</a><a href="' + wa('Hola Andy! Quiero saber del entrenador rítmico') + '" target="_blank" rel="noopener">Escribime por WhatsApp</a>'));
   fetch('gratis.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : { abierto: true })
-    .then(d => listo(d && d.abierto === false ? cerrar : abrir)).catch(() => listo(abrir));
+    .then(d => listo(d && d.abierto === false ? () => pantalla('El entrenamiento gratuito terminó',
+      'Si lo hiciste y querés seguir, o te lo perdiste y te interesa el programa, escribime 😉',
+      '<a href="' + wa('Hola Andy! Vengo del entrenamiento gratuito de unidades rítmicas') + '" target="_blank" rel="noopener">Escribime por WhatsApp</a>') : abrir))
+    .catch(() => listo(abrir));
 })();
 </script>
 
