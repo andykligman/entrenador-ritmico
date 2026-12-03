@@ -246,7 +246,9 @@ html.gr-chequeo body{visibility:hidden}
 (function(){
   const LLAVE = 'Vsunhz-B4k4';
   const q = new URLSearchParams(location.search);
-  const gratis = q.has('gratis');
+  let gratis = q.has('gratis');
+  // el que entró alguna vez por el link gratis y después abre el link de siempre en el mismo aparato, sigue como gratis
+  try { if (gratis) localStorage.setItem('ae_gratis', '1'); else if (localStorage.getItem('ae_gratis') === '1' && localStorage.getItem('ae_llave') !== LLAVE) gratis = true; } catch (e) {}
   let tiene = false;
   try {
     if (q.get('k') === LLAVE) localStorage.setItem('ae_llave', LLAVE);
