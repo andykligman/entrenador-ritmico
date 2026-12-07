@@ -242,10 +242,16 @@ html.gr-chequeo body{visibility:hidden}
 <script>
 /* Candado del entrenador.
    - Link de siempre: necesita la llave (?k=…), que va en los botones del aula. La primera vez queda guardada en el aparato.
-   - Link gratis: ritmo.ajuste-elastico.com/gratis (→ /?gratis). Anda mientras gratis.json diga "abierto": true. */
+   - Link gratis: ritmo.ajuste-elastico.com/gratis (→ /?gratis). Anda mientras gratis.json diga "abierto": true.
+   - Link alumnos: ritmo.ajuste-elastico.com/alumnos (→ /?alumnos). Abre siempre, sin llave y sin depender de gratis.json;
+     queda guardado en el aparato apenas se abre una vez. Pensado para pasarlo sin que dependa de que Andy lo cierre. */
 (function(){
   const LLAVE = 'Vsunhz-B4k4';
   const q = new URLSearchParams(location.search);
+  try {
+    if (q.has('alumnos')) localStorage.setItem('ae_alumnos', '1');
+    if (localStorage.getItem('ae_alumnos') === '1') return;
+  } catch (e) { if (q.has('alumnos')) return; }
   let gratis = q.has('gratis');
   // el que entró alguna vez por el link gratis y después abre el link de siempre en el mismo aparato, sigue como gratis
   try { if (gratis) localStorage.setItem('ae_gratis', '1'); else if (localStorage.getItem('ae_gratis') === '1' && localStorage.getItem('ae_llave') !== LLAVE) gratis = true; } catch (e) {}
