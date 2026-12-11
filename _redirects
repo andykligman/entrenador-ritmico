@@ -2,3 +2,7 @@
 /gratis/ /?gratis 302
 /alumnos /?alumnos 302
 /alumnos/ /?alumnos 302
+/entradas/gratis /entradas/?gratis 302
+/entradas/gratis/ /entradas/?gratis 302
+/entradas/alumnos /entradas/?alumnos 302
+/entradas/alumnos/ /entradas/?alumnos 302

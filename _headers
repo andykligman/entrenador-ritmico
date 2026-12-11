@@ -1,2 +1,4 @@
 /gratis.json
   Cache-Control: no-store
+/entradas/gratis.json
+  Cache-Control: no-store
